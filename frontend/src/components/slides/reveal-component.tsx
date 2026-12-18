@@ -31,6 +31,7 @@ import "./slides.css";
 import "./reveal-slides.css";
 import type {
   DeckVerticalAlign,
+  DeckLogoPosition,
   SlideConfig,
   SlidesLayout,
   SlideType,
@@ -366,18 +367,31 @@ export const CellOutputBlock = ({ cell }: { cell: RuntimeCell }) => {
   );
 };
 
+const LOGO_POSITION_CLASSES: Record<DeckLogoPosition, string> = {
+  "top-left": "top-3 left-3",
+  "top-right": "top-3 right-3",
+  "bottom-left": "bottom-3 left-3",
+  "bottom-right": "bottom-3 right-3",
+};
+
 const SubslideView = ({
   subslide,
   resolveShowCode,
   isEditable,
   slideConfigs,
   contentStyle,
+  logoDataUrl,
+  logoPosition,
+  logoTransparency,
 }: {
   subslide: ComposedSubslide<RuntimeCell>;
   resolveShowCode: (cellId: CellId) => boolean;
   isEditable: boolean;
   slideConfigs: ReadonlyMap<CellId, SlideConfig>;
   contentStyle: CSSProperties;
+  logoDataUrl?: string;
+  logoPosition: DeckLogoPosition;
+  logoTransparency: number;
 }) => {
   const { slideLevel, cumulativeByBlock } = buildSubslideNotes(
     subslide,
@@ -390,6 +404,18 @@ const SubslideView = ({
 
   return (
     <Slide>
+      {logoDataUrl && (
+        <img
+          src={logoDataUrl}
+          alt="Company logo"
+          draggable={false}
+          className={cn(
+            "absolute z-10 h-12 w-24 pointer-events-none object-contain",
+            LOGO_POSITION_CLASSES[logoPosition],
+          )}
+          style={{ opacity: 1 - logoTransparency / 100 }}
+        />
+      )}
       <SlideScrollContainer>
         <div
           className={
@@ -819,6 +845,9 @@ const RevealSlidesComponent = ({
                   isEditable={isEditable}
                   slideConfigs={layout.cells}
                   contentStyle={slideContentStyle}
+                  logoDataUrl={layout.deck.logoDataUrl}
+                  logoPosition={layout.deck.logoPosition ?? "top-right"}
+                  logoTransparency={layout.deck.logoTransparency ?? 0}
                 />
               );
             }
@@ -833,6 +862,9 @@ const RevealSlidesComponent = ({
                       isEditable={isEditable}
                       slideConfigs={layout.cells}
                       contentStyle={slideContentStyle}
+                      logoDataUrl={layout.deck.logoDataUrl}
+                      logoPosition={layout.deck.logoPosition ?? "top-right"}
+                      logoTransparency={layout.deck.logoTransparency ?? 0}
                     />
                   );
                 })}

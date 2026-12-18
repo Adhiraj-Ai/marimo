@@ -28,10 +28,27 @@ export type DeckTransition = z.infer<typeof DeckTransitionSchema>;
 const DeckVerticalAlignSchema = z.enum(["top", "center", "bottom"]);
 export type DeckVerticalAlign = z.infer<typeof DeckVerticalAlignSchema>;
 
+const DeckLogoPositionSchema = z.enum([
+  "top-left",
+  "top-right",
+  "bottom-left",
+  "bottom-right",
+]);
+export type DeckLogoPosition = z.infer<typeof DeckLogoPositionSchema>;
+
 const DeckConfigSchema = z
   .looseObject({
     transition: DeckTransitionSchema.optional().catch(undefined),
     verticalAlign: DeckVerticalAlignSchema.optional().catch(undefined),
+    logoDataUrl: z.string().optional().catch(undefined),
+    logoTransparency: z
+      .number()
+      .int()
+      .min(0)
+      .max(100)
+      .optional()
+      .catch(undefined),
+    logoPosition: DeckLogoPositionSchema.optional().catch(undefined),
   })
   .catch({});
 export type DeckConfig = z.infer<typeof DeckConfigSchema>;

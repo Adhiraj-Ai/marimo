@@ -327,6 +327,25 @@ const BACKWARDS_COMPAT_SNAPSHOTS: BackwardsCompatCase[] = [
       cellIds: ["a"],
     },
   },
+  {
+    label: "deck logo settings round-trip through validate + (de)serialize",
+    input: {
+      cells: [{}],
+      deck: {
+        logoDataUrl: "data:image/png;base64,Zm9v",
+        logoTransparency: 35,
+        logoPosition: "bottom-left",
+      },
+    },
+    expected: {
+      deck: {
+        logoDataUrl: "data:image/png;base64,Zm9v",
+        logoTransparency: 35,
+        logoPosition: "bottom-left",
+      },
+      cellIds: ["a"],
+    },
+  },
 ];
 
 describe("SlidesLayoutPlugin backwards compatibility", () => {

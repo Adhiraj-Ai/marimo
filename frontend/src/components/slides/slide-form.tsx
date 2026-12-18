@@ -23,16 +23,20 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { CellId } from "@/core/cells/ids";
 import { cn } from "@/utils/cn";
 import type {
-  DeckVerticalAlign,
+  DeckConfig,
+  DeckLogoPosition,
   DeckTransition,
+  DeckVerticalAlign,
   SlidesLayout,
   SlideType,
 } from "../editor/renderers/slides-layout/types";
 import { useAtom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
+import { useRef, useState, type ChangeEvent } from "react";
 import { Tooltip } from "../ui/tooltip";
 import { Button } from "../ui/button";
 import { Kbd } from "../ui/kbd";
+import { Slider } from "../ui/slider";
 import type { RuntimeCell } from "@/core/cells/types";
 import { jotaiJsonStorage } from "@/utils/storage/jotai";
 
@@ -320,6 +324,8 @@ const DeckConfigForm = ({
   layout: SlidesLayout;
   setLayout: (layout: SlidesLayout) => void;
 }) => {
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const [logoError, setLogoError] = useState<string>();
   const currentTransition: DeckTransition =
     layout.deck?.transition ?? DEFAULT_DECK_TRANSITION;
   const activeDescription = DECK_TRANSITION_OPTIONS.find(
@@ -331,19 +337,60 @@ const DeckConfigForm = ({
   const activeVerticalAlignDescription = DECK_VERTICAL_ALIGN_OPTIONS.find(
     (opt) => opt.value === currentVerticalAlign,
   )?.description;
+  const logoTransparency = layout.deck?.logoTransparency ?? 0;
+  const logoPosition = layout.deck?.logoPosition ?? "top-right";
 
-  const handleTransitionChange = (value: DeckTransition) => {
+  const updateDeck = (update: Partial<DeckConfig>) => {
     setLayout({
       ...layout,
-      deck: { ...layout.deck, transition: value },
+      deck: { ...layout.deck, ...update },
     });
   };
 
+  const handleTransitionChange = (value: DeckTransition) => {
+    updateDeck({ transition: value });
+  };
+
   const handleVerticalAlignChange = (value: DeckVerticalAlign) => {
-    setLayout({
-      ...layout,
-      deck: { ...layout.deck, verticalAlign: value },
-    });
+    updateDeck({ verticalAlign: value });
+  };
+
+  const handleLogoFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) {
+      return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+      setLogoError("Choose an image file.");
+      return;
+    }
+    if (file.size > MAX_LOGO_SIZE_BYTES) {
+      setLogoError("Choose an image smaller than 5 MB.");
+      return;
+    }
+
+    try {
+      const logoDataUrl = await readImageAsDataUrl(file);
+      updateDeck({ logoDataUrl });
+      setLogoError(undefined);
+    } catch (error) {
+      setLogoError(
+        error instanceof Error ? error.message : "Unable to read this image.",
+      );
+    }
+  };
+
+  const handleLogoTransparencyChange = (value: number[]) => {
+    const transparency = value[0];
+    if (transparency != null) {
+      updateDeck({ logoTransparency: transparency });
+    }
+  };
+
+  const handleLogoPositionChange = (value: DeckLogoPosition) => {
+    updateDeck({ logoPosition: value });
   };
 
   return (
@@ -409,9 +456,119 @@ const DeckConfigForm = ({
           </p>
         )}
       </div>
+      <div className="flex flex-col gap-1.5">
+        <span className="font-semibold text-sm text-foreground">
+          Company logo
+        </span>
+        <input
+          ref={logoInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(event) => void handleLogoFileChange(event)}
+        />
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => logoInputRef.current?.click()}
+          >
+            Choose image
+          </Button>
+          {layout.deck?.logoDataUrl && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                updateDeck({ logoDataUrl: undefined });
+                setLogoError(undefined);
+              }}
+            >
+              Remove
+            </Button>
+          )}
+        </div>
+        {logoError && (
+          <p role="alert" className="text-xs text-destructive">
+            {logoError}
+          </p>
+        )}
+        <p className="text-xs text-foreground/70">
+          The image is embedded in this notebook. Maximum size: 5 MB.
+        </p>
+        {layout.deck?.logoDataUrl && (
+          <>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="deck-logo-position" className="text-sm">
+                Position
+              </label>
+              <Select
+                value={logoPosition}
+                onValueChange={(value) =>
+                  handleLogoPositionChange(value as DeckLogoPosition)
+                }
+              >
+                <SelectTrigger
+                  id="deck-logo-position"
+                  aria-label="Logo position"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="top-left">Top left</SelectItem>
+                  <SelectItem value="top-right">Top right</SelectItem>
+                  <SelectItem value="bottom-left">Bottom left</SelectItem>
+                  <SelectItem value="bottom-right">Bottom right</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="deck-logo-transparency" className="text-sm">
+                Transparency ({logoTransparency}%)
+              </label>
+              <Slider
+                id="deck-logo-transparency"
+                aria-label="Logo transparency"
+                value={[logoTransparency]}
+                onValueChange={handleLogoTransparencyChange}
+                min={0}
+                max={100}
+                step={1}
+                valueMap={(value) => value}
+                maximumFractionDigits={0}
+              />
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 };
+
+const MAX_LOGO_SIZE_BYTES = 5 * 1024 * 1024;
+
+function readImageAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        resolve(reader.result);
+      } else {
+        reject(new Error("Unable to read this image."));
+      }
+    };
+    reader.onerror = () => {
+      reject(reader.error ?? new Error("Unable to read this image."));
+    };
+    try {
+      reader.readAsDataURL(file);
+    } catch (error) {
+      reject(error);
+    }
+  });
+}
 
 export const SlideSidebar = ({
   configWidth,
