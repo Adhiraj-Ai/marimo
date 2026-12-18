@@ -20,12 +20,15 @@ import {
   PlayIcon,
   PlusCircleIcon,
   ScissorsIcon,
+  SigmaIcon,
   SparklesIcon,
   TextCursorInputIcon,
   Trash2Icon,
   XCircleIcon,
   ZapIcon,
   ZapOffIcon,
+  ZoomInIcon,
+  ZoomOutIcon,
 } from "lucide-react";
 import { MultiIcon } from "@/components/icons/multi-icon";
 import { useImperativeModal } from "@/components/modal/ImperativeModal";
@@ -51,6 +54,13 @@ import {
 } from "@/core/codemirror/language/commands";
 import { switchLanguage } from "@/core/codemirror/language/extension";
 import { MARKDOWN_INITIAL_HIDE_CODE } from "@/core/codemirror/language/languages/markdown";
+import {
+  canStepMathPreviewScale,
+  getMathPreviewScale,
+  isMathPreviewEnabled,
+  stepMathPreviewScale,
+  toggleMathPreview,
+} from "@/core/codemirror/math-preview/extension";
 import {
   aiFeaturesEnabledAtom,
   appWidthAtom,
@@ -196,6 +206,47 @@ export function useCellActionButtons({ cell, closePopover }: Props) {
         label: config.hide_code ? "Show code" : "Hide code",
         handle: toggleHideCode,
         hotkey: "cell.hideCode",
+      },
+      {
+        icon: <SigmaIcon size={13} strokeWidth={1.5} />,
+        label: isMathPreviewEnabled(getEditorView())
+          ? "Hide math preview"
+          : "Show math preview",
+        handle: () => {
+          const editorView = getEditorView();
+          if (editorView) {
+            toggleMathPreview(editorView);
+          }
+        },
+        hidden:
+          getEditorView() === null ||
+          getCurrentLanguageAdapter(getEditorView()) !== "python",
+      },
+      {
+        icon: <ZoomInIcon size={13} strokeWidth={1.5} />,
+        label: `Increase math preview size (${Math.round(getMathPreviewScale(getEditorView()) * 100)}%)`,
+        handle: () => {
+          const editorView = getEditorView();
+          if (editorView) {
+            stepMathPreviewScale(editorView, 1);
+          }
+        },
+        hidden:
+          !isMathPreviewEnabled(getEditorView()) ||
+          !canStepMathPreviewScale(getEditorView(), 1),
+      },
+      {
+        icon: <ZoomOutIcon size={13} strokeWidth={1.5} />,
+        label: `Decrease math preview size (${Math.round(getMathPreviewScale(getEditorView()) * 100)}%)`,
+        handle: () => {
+          const editorView = getEditorView();
+          if (editorView) {
+            stepMathPreviewScale(editorView, -1);
+          }
+        },
+        hidden:
+          !isMathPreviewEnabled(getEditorView()) ||
+          !canStepMathPreviewScale(getEditorView(), -1),
       },
       {
         icon: config.disabled ? (

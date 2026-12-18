@@ -63,6 +63,7 @@ import { goToDefinitionBundle } from "./go-to-definition/extension";
 import { keymapBundle } from "./keymaps/keymaps";
 import { getCurrentLanguageAdapter } from "./language/commands";
 import { adaptiveLanguageConfiguration } from "./language/extension";
+import { mathPreviewExtension } from "./math-preview/extension";
 import { dndBundle } from "./misc/dnd";
 import { pasteBundle } from "./misc/paste";
 import { stringsAutoCloseBraces } from "./misc/string-braces";
@@ -205,6 +206,7 @@ export const setupCodeMirror = (opts: CodeMirrorSetupOpts): Extension[] => {
     ),
     // Inline icons linking datasources/buckets/caches to their panels
     codeLensBundle(cellId, displayConfig.code_lens ?? true),
+    mathPreviewExtension(),
   ];
 };
 
